@@ -40,23 +40,39 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [profileLoading, setProfileLoading] = useState(false);
   const [profileError, setProfileError] = useState<string | null>(null);
 
+  const inFlightProfileRef = useRef<Promise<AppUserProfile | null> | null>(null);
+
   const loadBackendProfile = useCallback(async (): Promise<AppUserProfile | null> => {
-    setProfileLoading(true);
-    setProfileError(null);
-    try {
-      const [meRes, prefRes] = await Promise.all([
-        authApi.me(),
-        authApi.getPreferences().catch(() => ({ preferences: null })),
-      ]);
-      setProfile(meRes.user);
-      setPreferences(prefRes.preferences);
-      return meRes.user;
-    } catch (err) {
-      setProfileError(err instanceof Error ? err.message : 'Unable to load profile.');
-      return null;
-    } finally {
-      setProfileLoading(false);
+    if (inFlightProfileRef.current) {
+      return inFlightProfileRef.current;
     }
+
+    const task = (async (): Promise<AppUserProfile | null> => {
+      setProfileLoading(true);
+      setProfileError(null);
+      try {
+        const meRes = await authApi.me();
+        let nextPrefs: UserPreferencesRecord | null;
+        if (meRes.preferences !== undefined) {
+          nextPrefs = meRes.preferences;
+        } else {
+          const prefRes = await authApi.getPreferences().catch(() => ({ preferences: null }));
+          nextPrefs = prefRes.preferences;
+        }
+        setProfile(meRes.user);
+        setPreferences(nextPrefs);
+        return meRes.user;
+      } catch (err) {
+        setProfileError(err instanceof Error ? err.message : 'Unable to load profile.');
+        return null;
+      } finally {
+        setProfileLoading(false);
+        inFlightProfileRef.current = null;
+      }
+    })();
+
+    inFlightProfileRef.current = task;
+    return task;
   }, []);
 
   useEffect(() => {
@@ -67,6 +83,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (user) {
         void loadBackendProfile();
       } else {
+        inFlightProfileRef.current = null;
         setProfile(null);
         setPreferences(null);
         setProfileError(null);
@@ -132,6 +149,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setProfile(null);
     setPreferences(null);
     setProfileError(null);
+    inFlightProfileRef.current = null;
     inFlightPrefSyncRef.current = null;
     lastCompletedPrefKeyRef.current = '';
   }, []);

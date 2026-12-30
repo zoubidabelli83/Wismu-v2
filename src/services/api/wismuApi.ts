@@ -266,7 +266,10 @@ export interface ProjectWorkspacePayload {
 }
 
 export const authApi = {
-  me: () => apiClient.get<{ user: AppUserProfile }>('/api/v1/auth/me'),
+  me: () =>
+    apiClient.get<{ user: AppUserProfile; preferences?: UserPreferencesRecord | null }>(
+      '/api/v1/auth/me',
+    ),
   getProfile: () => apiClient.get<{ profile: AppUserProfile }>('/api/v1/profile'),
   updateProfile: (payload: UpdateProfilePayload) =>
     apiClient.patch<{ profile: AppUserProfile }>('/api/v1/profile', payload),

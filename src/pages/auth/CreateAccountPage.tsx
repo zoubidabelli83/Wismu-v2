@@ -17,6 +17,7 @@ import {
 import type { Language, RouteId } from '../../types/navigation.ts';
 import {
   evaluatePasswordStrength,
+  extractFirebaseAuthCode,
   isValidEmail,
   mapFirebaseAuthError,
 } from '../../utils/authValidation.ts';
@@ -37,7 +38,7 @@ interface RegisterErrors {
 
 export function CreateAccountPage({ onNavigate }: CreateAccountPageProps) {
   const { language, setLanguage, t } = usePreferences();
-  const { refreshProfile, updateProfile } = useAuth();
+  const { updateProfile } = useAuth();
   const at = AUTH_TRANSLATIONS[language];
   const consentId = useId();
   const consentErrorId = `${consentId}-error`;
@@ -53,9 +54,24 @@ export function CreateAccountPage({ onNavigate }: CreateAccountPageProps) {
 
   const [errors, setErrors] = useState<RegisterErrors>({});
   const [authError, setAuthError] = useState<AuthErrorCode | null>(null);
+  const [rawAuthCode, setRawAuthCode] = useState<string | null>(null);
   const [profileSyncError, setProfileSyncError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [googleLoading, setGoogleLoading] = useState(false);
+
+  const recordAuthError = (err: unknown) => {
+    const mapped = mapFirebaseAuthError(err);
+    const rawCode = extractFirebaseAuthCode(err);
+    if (mapped === 'auth/unknown' && rawCode) {
+      setRawAuthCode(rawCode);
+    } else {
+      setRawAuthCode(null);
+    }
+    if (rawCode && mapped !== 'auth/popup-closed') {
+      console.warn('firebase_auth_error', { code: rawCode });
+    }
+    setAuthError(mapped);
+  };
 
   const passwordStrength = useMemo(() => evaluatePasswordStrength(password), [password]);
 
@@ -68,6 +84,7 @@ export function CreateAccountPage({ onNavigate }: CreateAccountPageProps) {
   const handleSubmit = async (event: FormEvent) => {
     event.preventDefault();
     setAuthError(null);
+    setRawAuthCode(null);
     setProfileSyncError(null);
 
     const nextErrors: RegisterErrors = {};
@@ -106,7 +123,7 @@ export function CreateAccountPage({ onNavigate }: CreateAccountPageProps) {
     try {
       await registerWithFirebaseEmail(email, password, fullName);
     } catch (err) {
-      setAuthError(mapFirebaseAuthError(err));
+      recordAuthError(err);
       setSubmitting(false);
       return;
     }
@@ -134,13 +151,13 @@ export function CreateAccountPage({ onNavigate }: CreateAccountPageProps) {
 
   const handleGoogleSignIn = async () => {
     setAuthError(null);
+    setRawAuthCode(null);
     setGoogleLoading(true);
     try {
       await signInWithGoogle();
-      await refreshProfile();
       onNavigate('overview');
     } catch (err) {
-      setAuthError(mapFirebaseAuthError(err));
+      recordAuthError(err);
     } finally {
       setGoogleLoading(false);
     }
@@ -171,9 +188,15 @@ export function CreateAccountPage({ onNavigate }: CreateAccountPageProps) {
             variant="error"
             title={at.errors[authError].title}
             dismissLabel={t.common.dismiss}
-            onDismiss={() => setAuthError(null)}
+            onDismiss={() => {
+              setAuthError(null);
+              setRawAuthCode(null);
+            }}
           >
             {at.errors[authError].message}
+            {authError === 'auth/unknown' && rawAuthCode && (
+              <span className="mt-1.5 block font-mono text-xs opacity-80">{rawAuthCode}</span>
+            )}
           </Alert>
         )}
         {profileSyncError && (

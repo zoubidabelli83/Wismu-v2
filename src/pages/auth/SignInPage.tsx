@@ -3,13 +3,16 @@ import { AuthLayout } from '../../components/auth/AuthLayout.tsx';
 import { GoogleSignInButton } from '../../components/auth/GoogleSignInButton.tsx';
 import { PasswordInput } from '../../components/auth/PasswordInput.tsx';
 import { Alert, Button, Input } from '../../components/ui/index.ts';
-import { useAuth } from '../../context/AuthContext.tsx';
 import { usePreferences } from '../../context/PreferencesContext.tsx';
 import { AUTH_TRANSLATIONS } from '../../i18n/authTranslations.ts';
 import { signInWithFirebaseEmail, signInWithGoogle } from '../../lib/firebase.ts';
 import type { AuthErrorCode } from '../../types/auth.ts';
 import type { RouteId } from '../../types/navigation.ts';
-import { isValidEmail, mapFirebaseAuthError } from '../../utils/authValidation.ts';
+import {
+  extractFirebaseAuthCode,
+  isValidEmail,
+  mapFirebaseAuthError,
+} from '../../utils/authValidation.ts';
 
 interface SignInPageProps {
   onNavigate: (route: RouteId, query?: Record<string, string>) => void;
@@ -18,19 +21,34 @@ interface SignInPageProps {
 
 export function SignInPage({ onNavigate, nextRoute = 'overview' }: SignInPageProps) {
   const { language, t } = usePreferences();
-  const { refreshProfile } = useAuth();
   const at = AUTH_TRANSLATIONS[language];
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [errors, setErrors] = useState<{ email?: string; password?: string }>({});
   const [authError, setAuthError] = useState<AuthErrorCode | null>(null);
+  const [rawAuthCode, setRawAuthCode] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [googleLoading, setGoogleLoading] = useState(false);
+
+  const recordAuthError = (err: unknown) => {
+    const mapped = mapFirebaseAuthError(err);
+    const rawCode = extractFirebaseAuthCode(err);
+    if (mapped === 'auth/unknown' && rawCode) {
+      setRawAuthCode(rawCode);
+    } else {
+      setRawAuthCode(null);
+    }
+    if (rawCode && mapped !== 'auth/popup-closed') {
+      console.warn('firebase_auth_error', { code: rawCode });
+    }
+    setAuthError(mapped);
+  };
 
   const handleSubmit = async (event: FormEvent) => {
     event.preventDefault();
     setAuthError(null);
+    setRawAuthCode(null);
 
     const nextErrors: { email?: string; password?: string } = {};
     if (!email.trim()) {
@@ -48,14 +66,13 @@ export function SignInPage({ onNavigate, nextRoute = 'overview' }: SignInPagePro
     setSubmitting(true);
     try {
       const user = await signInWithFirebaseEmail(email, password);
-      await refreshProfile();
       if (!user.emailVerified) {
         onNavigate('verify-email');
       } else {
         onNavigate(nextRoute);
       }
     } catch (err) {
-      setAuthError(mapFirebaseAuthError(err));
+      recordAuthError(err);
     } finally {
       setSubmitting(false);
     }
@@ -63,13 +80,13 @@ export function SignInPage({ onNavigate, nextRoute = 'overview' }: SignInPagePro
 
   const handleGoogleSignIn = async () => {
     setAuthError(null);
+    setRawAuthCode(null);
     setGoogleLoading(true);
     try {
       await signInWithGoogle();
-      await refreshProfile();
       onNavigate(nextRoute);
     } catch (err) {
-      setAuthError(mapFirebaseAuthError(err));
+      recordAuthError(err);
     } finally {
       setGoogleLoading(false);
     }
@@ -99,9 +116,15 @@ export function SignInPage({ onNavigate, nextRoute = 'overview' }: SignInPagePro
             variant="error"
             title={at.errors[authError].title}
             dismissLabel={t.common.dismiss}
-            onDismiss={() => setAuthError(null)}
+            onDismiss={() => {
+              setAuthError(null);
+              setRawAuthCode(null);
+            }}
           >
             {at.errors[authError].message}
+            {authError === 'auth/unknown' && rawAuthCode && (
+              <span className="mt-1.5 block font-mono text-xs opacity-80">{rawAuthCode}</span>
+            )}
           </Alert>
         )}
 

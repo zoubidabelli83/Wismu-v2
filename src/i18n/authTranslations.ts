@@ -234,6 +234,38 @@ export const AUTH_TRANSLATIONS: Record<Language, AuthTranslations> = {
         title: 'Connection error',
         message: 'A network error interrupted the authentication request. Please try again.',
       },
+      'auth/account-exists-with-different-credential': {
+        title: 'Account uses another sign-in method',
+        message:
+          'An account already exists with this email using a different sign-in method. Please sign in with your original method.',
+      },
+      'auth/credential-already-in-use': {
+        title: 'Account already linked',
+        message: 'This Google account is already linked to another user account.',
+      },
+      'auth/web-storage-unsupported': {
+        title: 'Browser storage unavailable',
+        message:
+          'This browser or embedded view is blocking storage needed for sign-in. Open the app in a standard tab or enable cookies/storage and try again.',
+      },
+      'auth/internal-error': {
+        title: 'Sign-in service error',
+        message:
+          'The authentication provider returned an internal error. Verify OAuth/API-key settings or try again in a standard browser tab.',
+      },
+      'auth/invalid-api-key': {
+        title: 'Authentication configuration error',
+        message: 'The Firebase API configuration was rejected. Please contact the administrator.',
+      },
+      'auth/app-not-authorized': {
+        title: 'Application not authorized',
+        message: 'This application is not authorized to use Firebase Authentication with the current configuration.',
+      },
+      'auth/missing-initial-state': {
+        title: 'Sign-in session interrupted',
+        message:
+          'Your browser cleared the sign-in session state before finishing. Please try again in a standard browser tab.',
+      },
       'auth/unknown': {
         title: 'Authentication error',
         message: 'An unexpected error occurred during authentication. Please try again or return to Sign In.',
@@ -421,6 +453,38 @@ export const AUTH_TRANSLATIONS: Record<Language, AuthTranslations> = {
         title: 'Erreur de connexion',
         message: 'Une erreur réseau a interrompu la demande. Veuillez réessayer.',
       },
+      'auth/account-exists-with-different-credential': {
+        title: 'Compte lié à une autre méthode',
+        message:
+          'Un compte existe déjà avec cette adresse e-mail via une autre méthode de connexion. Utilisez votre méthode initiale.',
+      },
+      'auth/credential-already-in-use': {
+        title: 'Compte déjà associé',
+        message: 'Ce compte Google est déjà associé à un autre compte utilisateur.',
+      },
+      'auth/web-storage-unsupported': {
+        title: 'Stockage du navigateur indisponible',
+        message:
+          'Ce navigateur ou cet affichage intégré bloque le stockage requis pour la connexion. Ouvrez l’application dans un onglet standard et réessayez.',
+      },
+      'auth/internal-error': {
+        title: 'Erreur du service de connexion',
+        message:
+          'Le fournisseur d’authentification a renvoyé une erreur interne. Vérifiez la configuration OAuth/clé API ou réessayez dans un onglet standard.',
+      },
+      'auth/invalid-api-key': {
+        title: 'Erreur de configuration',
+        message: 'La configuration API Firebase a été refusée. Veuillez contacter l’administrateur.',
+      },
+      'auth/app-not-authorized': {
+        title: 'Application non autorisée',
+        message: 'Cette application n’est pas autorisée à utiliser Firebase Authentication avec la configuration actuelle.',
+      },
+      'auth/missing-initial-state': {
+        title: 'Session de connexion interrompue',
+        message:
+          'Le navigateur a effacé l’état de la session avant la fin. Veuillez réessayer dans un onglet standard.',
+      },
       'auth/unknown': {
         title: 'Erreur d’authentification',
         message: 'Une erreur inattendue est survenue. Veuillez réessayer.',
@@ -606,6 +670,38 @@ export const AUTH_TRANSLATIONS: Record<Language, AuthTranslations> = {
       'auth/network-request-failed': {
         title: 'خطأ في الاتصال',
         message: 'حدث خطأ في الشبكة أثناء الطلب. يرجى المحاولة مرة أخرى.',
+      },
+      'auth/account-exists-with-different-credential': {
+        title: 'الحساب يستخدم طريقة دخول أخرى',
+        message:
+          'يوجد حساب بالفعل بهذا البريد الإلكتروني باستخدام طريقة تسجيل دخول مختلفة. يرجى تسجيل الدخول بالطريقة الأصلية.',
+      },
+      'auth/credential-already-in-use': {
+        title: 'الحساب مرتبط بالفعل',
+        message: 'حساب Google هذا مرتبط بالفعل بحساب مستخدم آخر.',
+      },
+      'auth/web-storage-unsupported': {
+        title: 'تخزين المتصفح غير متاح',
+        message:
+          'يحظر هذا المتصفح أو العرض المدمج التخزين المطلوب لتسجيل الدخول. افتح التطبيق في علامة تبويب عادية وأعد المحاولة.',
+      },
+      'auth/internal-error': {
+        title: 'خطأ في خدمة تسجيل الدخول',
+        message:
+          'أعاد مزود المصادقة خطأً داخلياً. تحقق من إعدادات OAuth ومفتاح API أو أعد المحاولة في علامة تبويب عادية.',
+      },
+      'auth/invalid-api-key': {
+        title: 'خطأ في إعداد المصادقة',
+        message: 'تم رفض إعداد واجهة Firebase API. يرجى التواصل مع المسؤول.',
+      },
+      'auth/app-not-authorized': {
+        title: 'التطبيق غير مصرح به',
+        message: 'هذا التطبيق غير مصرح له باستخدام Firebase Authentication بالإعدادات الحالية.',
+      },
+      'auth/missing-initial-state': {
+        title: 'تمت مقاطعة جلسة الدخول',
+        message:
+          'قام المتصفح بمسح حالة جلسة الدخول قبل اكتمالها. يرجى المحاولة مجدداً في علامة تبويب عادية.',
       },
       'auth/unknown': {
         title: 'خطأ في المصادقة',

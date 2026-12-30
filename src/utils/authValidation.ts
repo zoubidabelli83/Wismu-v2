@@ -33,11 +33,25 @@ export function evaluatePasswordStrength(password: string): PasswordStrengthResu
   return { score, level, checks };
 }
 
+const SAFE_FIREBASE_CODE_PATTERN = /^[a-z0-9-]+\/[a-z0-9-]+$/i;
+
+export function extractFirebaseAuthCode(error: unknown): string | null {
+  if (error && typeof error === 'object' && 'code' in error && typeof error.code === 'string') {
+    const trimmed = error.code.trim();
+    if (trimmed.length > 0 && trimmed.length <= 64 && SAFE_FIREBASE_CODE_PATTERN.test(trimmed)) {
+      return trimmed;
+    }
+  }
+  return null;
+}
+
 export function isAuthErrorCode(value: string | null): value is AuthErrorCode {
   return (
     value === 'auth/not-configured' ||
     value === 'auth/invalid-credentials' ||
     value === 'auth/email-already-in-use' ||
+    value === 'auth/account-exists-with-different-credential' ||
+    value === 'auth/credential-already-in-use' ||
     value === 'auth/popup-blocked' ||
     value === 'auth/popup-closed' ||
     value === 'auth/invalid-action-code' ||
@@ -45,15 +59,17 @@ export function isAuthErrorCode(value: string | null): value is AuthErrorCode {
     value === 'auth/unauthorized-domain' ||
     value === 'auth/too-many-requests' ||
     value === 'auth/network-request-failed' ||
+    value === 'auth/web-storage-unsupported' ||
+    value === 'auth/internal-error' ||
+    value === 'auth/invalid-api-key' ||
+    value === 'auth/app-not-authorized' ||
+    value === 'auth/missing-initial-state' ||
     value === 'auth/unknown'
   );
 }
 
 export function mapFirebaseAuthError(error: unknown): AuthErrorCode {
-  const rawCode =
-    error && typeof error === 'object' && 'code' in error && typeof error.code === 'string'
-      ? error.code
-      : '';
+  const rawCode = extractFirebaseAuthCode(error) ?? '';
 
   switch (rawCode) {
     case 'auth/invalid-credential':
@@ -64,6 +80,10 @@ export function mapFirebaseAuthError(error: unknown): AuthErrorCode {
       return 'auth/invalid-credentials';
     case 'auth/email-already-in-use':
       return 'auth/email-already-in-use';
+    case 'auth/account-exists-with-different-credential':
+      return 'auth/account-exists-with-different-credential';
+    case 'auth/credential-already-in-use':
+      return 'auth/credential-already-in-use';
     case 'auth/popup-blocked':
       return 'auth/popup-blocked';
     case 'auth/popup-closed-by-user':
@@ -81,6 +101,16 @@ export function mapFirebaseAuthError(error: unknown): AuthErrorCode {
       return 'auth/too-many-requests';
     case 'auth/network-request-failed':
       return 'auth/network-request-failed';
+    case 'auth/web-storage-unsupported':
+      return 'auth/web-storage-unsupported';
+    case 'auth/internal-error':
+      return 'auth/internal-error';
+    case 'auth/invalid-api-key':
+      return 'auth/invalid-api-key';
+    case 'auth/app-not-authorized':
+      return 'auth/app-not-authorized';
+    case 'auth/missing-initial-state':
+      return 'auth/missing-initial-state';
     default:
       return 'auth/unknown';
   }

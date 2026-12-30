@@ -80,6 +80,8 @@ export type AuthErrorCode =
   | 'auth/not-configured'
   | 'auth/invalid-credentials'
   | 'auth/email-already-in-use'
+  | 'auth/account-exists-with-different-credential'
+  | 'auth/credential-already-in-use'
   | 'auth/popup-blocked'
   | 'auth/popup-closed'
   | 'auth/invalid-action-code'
@@ -87,4 +89,9 @@ export type AuthErrorCode =
   | 'auth/unauthorized-domain'
   | 'auth/too-many-requests'
   | 'auth/network-request-failed'
+  | 'auth/web-storage-unsupported'
+  | 'auth/internal-error'
+  | 'auth/invalid-api-key'
+  | 'auth/app-not-authorized'
+  | 'auth/missing-initial-state'
   | 'auth/unknown';
