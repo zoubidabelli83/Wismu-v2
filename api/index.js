@@ -728,6 +728,48 @@ function getDatabaseConfigIssue() {
 function isDatabaseConfigured() {
   return getDatabaseConfigIssue() === null;
 }
+function isUnixSocketHost(host) {
+  return Boolean(host && host.trim().startsWith("/"));
+}
+function parseDatabasePort(raw) {
+  if (!raw || !raw.trim()) return void 0;
+  const num = Number(raw.trim());
+  if (!Number.isInteger(num) || num < 1 || num > 65535) return void 0;
+  return num;
+}
+function parseDatabasePoolMax(raw) {
+  if (!raw || !raw.trim()) return 10;
+  const num = Number(raw.trim());
+  if (!Number.isInteger(num) || num < 1 || num > 50) return 10;
+  return num;
+}
+function resolveDatabaseSslConfig(host, rawSsl) {
+  if (isUnixSocketHost(host)) return void 0;
+  const mode = (rawSsl ?? "").trim().toLowerCase();
+  if (mode === "require" || mode === "true" || mode === "1" || mode === "verify-full" || mode === "verify-ca") {
+    return { rejectUnauthorized: true };
+  }
+  if (mode === "disable" || mode === "false" || mode === "0") {
+    return false;
+  }
+  return void 0;
+}
+function getDatabasePoolConfig() {
+  const host = process.env["SQL_HOST"]?.trim();
+  const port = parseDatabasePort(process.env["SQL_PORT"]);
+  const ssl = resolveDatabaseSslConfig(host, process.env["SQL_SSL"]);
+  return {
+    host,
+    ...port !== void 0 ? { port } : {},
+    user: process.env["SQL_USER"]?.trim(),
+    password: process.env["SQL_PASSWORD"],
+    database: process.env["SQL_DB_NAME"]?.trim(),
+    ...ssl !== void 0 ? { ssl } : {},
+    max: parseDatabasePoolMax(process.env["SQL_POOL_MAX"]),
+    connectionTimeoutMillis: 15e3,
+    idleTimeoutMillis: 3e4
+  };
+}
 function createDatabaseNotConfiguredError(issue) {
   const err = new Error("Database connection is not configured.");
   err.name = "DatabaseNotConfiguredError";
@@ -750,14 +792,7 @@ function createPool() {
     return createUnconfiguredPool(issue);
   }
   if (!global._postgresPool) {
-    global._postgresPool = new Pool({
-      host: process.env["SQL_HOST"],
-      user: process.env["SQL_USER"],
-      password: process.env["SQL_PASSWORD"],
-      database: process.env["SQL_DB_NAME"],
-      max: 10,
-      connectionTimeoutMillis: 15e3
-    });
+    global._postgresPool = new Pool(getDatabasePoolConfig());
     global._postgresPool.on("error", (err) => {
       console.error(
         JSON.stringify({
@@ -906,7 +941,7 @@ function collectErrorCodes(err, visited = /* @__PURE__ */ new Set()) {
 function getPgCode(err) {
   return collectErrorCodes(err)[0];
 }
-function isUnixSocketHost(host) {
+function isUnixSocketHost2(host) {
   return Boolean(host && host.trim().startsWith("/"));
 }
 function classifyDbUnavailableReason(err) {
@@ -920,7 +955,7 @@ function classifyDbUnavailableReason(err) {
   if (codes.some((code) => DB_AUTH_CODES.has(code))) {
     const host = process.env["SQL_HOST"]?.trim();
     const hasPassword = Boolean(process.env["SQL_PASSWORD"]);
-    if (host && !isUnixSocketHost(host) && !hasPassword) {
+    if (host && !isUnixSocketHost2(host) && !hasPassword) {
       return "missing_tcp_password";
     }
     return "auth_failed";

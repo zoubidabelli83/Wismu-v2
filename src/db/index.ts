@@ -1,5 +1,5 @@
 import { drizzle } from 'drizzle-orm/node-postgres';
-import { Pool } from 'pg';
+import { Pool, type PoolConfig } from 'pg';
 import * as schema from './schema.ts';
 
 declare global {
@@ -15,6 +15,63 @@ export function getDatabaseConfigIssue(): 'MISSING_HOST' | 'MISSING_USER' | 'MIS
 
 export function isDatabaseConfigured(): boolean {
   return getDatabaseConfigIssue() === null;
+}
+
+function isUnixSocketHost(host: string | undefined): boolean {
+  return Boolean(host && host.trim().startsWith('/'));
+}
+
+export function parseDatabasePort(raw: string | undefined): number | undefined {
+  if (!raw || !raw.trim()) return undefined;
+  const num = Number(raw.trim());
+  if (!Number.isInteger(num) || num < 1 || num > 65535) return undefined;
+  return num;
+}
+
+export function parseDatabasePoolMax(raw: string | undefined): number {
+  if (!raw || !raw.trim()) return 10;
+  const num = Number(raw.trim());
+  if (!Number.isInteger(num) || num < 1 || num > 50) return 10;
+  return num;
+}
+
+export function resolveDatabaseSslConfig(
+  host: string | undefined,
+  rawSsl: string | undefined,
+): { rejectUnauthorized: true } | false | undefined {
+  if (isUnixSocketHost(host)) return undefined;
+  const mode = (rawSsl ?? '').trim().toLowerCase();
+  if (
+    mode === 'require' ||
+    mode === 'true' ||
+    mode === '1' ||
+    mode === 'verify-full' ||
+    mode === 'verify-ca'
+  ) {
+    return { rejectUnauthorized: true };
+  }
+  if (mode === 'disable' || mode === 'false' || mode === '0') {
+    return false;
+  }
+  return undefined;
+}
+
+export function getDatabasePoolConfig(): PoolConfig {
+  const host = process.env['SQL_HOST']?.trim();
+  const port = parseDatabasePort(process.env['SQL_PORT']);
+  const ssl = resolveDatabaseSslConfig(host, process.env['SQL_SSL']);
+
+  return {
+    host,
+    ...(port !== undefined ? { port } : {}),
+    user: process.env['SQL_USER']?.trim(),
+    password: process.env['SQL_PASSWORD'],
+    database: process.env['SQL_DB_NAME']?.trim(),
+    ...(ssl !== undefined ? { ssl } : {}),
+    max: parseDatabasePoolMax(process.env['SQL_POOL_MAX']),
+    connectionTimeoutMillis: 15000,
+    idleTimeoutMillis: 30000,
+  };
 }
 
 function createDatabaseNotConfiguredError(issue: string): Error {
@@ -46,14 +103,7 @@ export function createPool(): Pool {
   }
 
   if (!global._postgresPool) {
-    global._postgresPool = new Pool({
-      host: process.env['SQL_HOST'],
-      user: process.env['SQL_USER'],
-      password: process.env['SQL_PASSWORD'],
-      database: process.env['SQL_DB_NAME'],
-      max: 10,
-      connectionTimeoutMillis: 15000,
-    });
+    global._postgresPool = new Pool(getDatabasePoolConfig());
 
     global._postgresPool.on('error', (err) => {
       console.error(
