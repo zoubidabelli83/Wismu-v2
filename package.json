@@ -12,6 +12,7 @@
     "build": "vite build && npm run build:server && npm run build:api",
     "build:server": "esbuild server.ts --bundle --platform=node --format=esm --target=node20 --packages=external --outfile=server.js",
     "build:api": "esbuild server/vercel.ts --bundle --platform=node --format=esm --target=node20 --packages=external --outfile=api/index.js",
+    "build:cloudrun": "esbuild server/cloudRun.ts --bundle --platform=node --format=esm --target=node22 --packages=external --outfile=cloudrun.js",
     "preview": "vite preview",
     "clean": "rm -rf dist server.js api/index.js",
     "lint": "tsc --noEmit"

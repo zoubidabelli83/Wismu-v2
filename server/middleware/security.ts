@@ -60,6 +60,7 @@ export function securityMiddleware(req: Request, res: Response, next: NextFuncti
       res.setHeader('Access-Control-Allow-Credentials', 'true');
       res.setHeader('Access-Control-Allow-Methods', 'GET,POST,PUT,PATCH,DELETE,OPTIONS');
       res.setHeader('Access-Control-Allow-Headers', 'Authorization,Content-Type,X-Request-Id');
+      res.setHeader('Access-Control-Expose-Headers', 'Content-Disposition, X-Request-Id');
     }
 
     if (req.method === 'OPTIONS') {

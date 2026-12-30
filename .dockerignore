@@ -1,0 +1,66 @@
+# Version control & editor metadata
+.git
+.gitignore
+.DS_Store
+.vscode
+.idea
+
+# Dependencies & build outputs
+node_modules
+dist
+build
+coverage
+server.js
+api/index.js
+cloudrun.js
+
+# Environment files & private credentials (never bake into images)
+.env
+.env.*
+!.env.example
+*service-account*.json
+*credentials*.json
+*.pem
+*.key
+*.p12
+*.pfx
+
+# Local storage, databases, logs & temp files
+storage
+*.log
+*.db
+*.sqlite
+*.sqlite3
+tmp
+temp
+
+# Documentation & frontend-only assets not imported by the Cloud Run backend
+docs
+drizzle
+vercel.json
+vite.config.ts
+index.html
+metadata.json
+server.ts
+src/assets
+src/components
+src/context
+src/hooks
+src/i18n
+src/pages
+src/services
+src/styles
+src/utils
+src/App.tsx
+src/main.tsx
+src/index.css
+
+# Note: retained for esbuild compilation of server/cloudRun.ts:
+#   server/
+#   src/db/
+#   src/lib/
+#   src/data/
+#   src/types/
+#   package.json
+#   tsconfig.json
+#   firebase-applet-config.json
