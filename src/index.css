@@ -1,0 +1,275 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* ==========================================================================
+   WISMU DESIGN SYSTEM TOKENS
+   Academic Institutional Palette: Deep Navy · Teal · Restrained Gold
+   60% Neutral Canvas · 30% Structural Surfaces · 10% Brand Accents
+   ========================================================================== */
+
+:root {
+  /* Brand Palette — Core Scales */
+  --wismu-navy-950: #0a1628;
+  --wismu-navy-900: #0f213d;
+  --wismu-navy-800: #173056;
+  --wismu-navy-700: #214273;
+  --wismu-navy-600: #2f5790;
+  --wismu-navy-100: #e7edf5;
+  --wismu-navy-50: #f2f5fa;
+
+  --wismu-teal-900: #0c3c40;
+  --wismu-teal-800: #115358;
+  --wismu-teal-700: #0f6b72;
+  --wismu-teal-600: #137f87;
+  --wismu-teal-500: #1f9aa3;
+  --wismu-teal-100: #e2f2f3;
+  --wismu-teal-50: #f1f9f9;
+
+  --wismu-gold-800: #7c5c19;
+  --wismu-gold-700: #9b7320;
+  --wismu-gold-600: #b38728;
+  --wismu-gold-500: #c79c3f;
+  --wismu-gold-100: #f6efe0;
+  --wismu-gold-50: #fbf8f1;
+
+  /* Light Mode Semantic Surfaces & Text (cool neutral <5% saturation) */
+  --bg-canvas: #f7f8fa;
+  --bg-surface: #ffffff;
+  --bg-surface-subtle: #f1f4f8;
+  --bg-surface-elevated: #ffffff;
+  --bg-sidebar: #ffffff;
+  --bg-topbar: rgba(255, 255, 255, 0.92);
+
+  --text-primary: #0f1b2d;
+  --text-secondary: #43536a;
+  --text-muted: #5d6e85;
+  --text-inverse: #f8fafc;
+
+  --border-subtle: #e4e9f0;
+  --border-default: #d5dce6;
+  --border-strong: #b4c0d0;
+
+  /* Brand Actions & Accents */
+  --brand-primary: #0f213d;
+  --brand-primary-hover: #173056;
+  --brand-primary-fg: #ffffff;
+  --brand-secondary: #0f6b72;
+  --brand-secondary-hover: #0c585e;
+  --brand-secondary-fg: #ffffff;
+  --brand-accent: #9b7320;
+  --brand-accent-soft: #f6efe0;
+
+  /* Semantic Status Colors (always paired with text/icon) */
+  --status-info-bg: #eef4fa;
+  --status-info-border: #c9d9eb;
+  --status-info-fg: #1c4470;
+
+  --status-success-bg: #eaf5f1;
+  --status-success-border: #bce0d2;
+  --status-success-fg: #145a43;
+
+  --status-warning-bg: #fbf5e7;
+  --status-warning-border: #e8d29d;
+  --status-warning-fg: #7a5410;
+
+  --status-error-bg: #fdf0ef;
+  --status-error-border: #ecc8c5;
+  --status-error-fg: #8c2620;
+
+  /* Spacing Scale Tokens */
+  --space-1: 0.25rem;  /* 4px */
+  --space-2: 0.5rem;   /* 8px */
+  --space-3: 0.75rem;  /* 12px */
+  --space-4: 1rem;     /* 16px */
+  --space-5: 1.25rem;  /* 20px */
+  --space-6: 1.5rem;   /* 24px */
+  --space-8: 2rem;     /* 32px */
+  --space-10: 2.5rem;  /* 40px */
+  --space-12: 3rem;    /* 48px */
+
+  /* Border Radius Tokens */
+  --radius-xs: 0.25rem;  /* 4px */
+  --radius-sm: 0.375rem; /* 6px */
+  --radius-md: 0.5rem;   /* 8px */
+  --radius-lg: 0.75rem;  /* 12px */
+  --radius-xl: 1rem;     /* 16px */
+
+  /* Shadow Tokens — restrained institutional elevation */
+  --shadow-none: none;
+  --shadow-xs: 0 1px 2px rgba(10, 22, 40, 0.04);
+  --shadow-sm: 0 1px 3px rgba(10, 22, 40, 0.06), 0 1px 2px rgba(10, 22, 40, 0.04);
+  --shadow-md: 0 4px 12px rgba(10, 22, 40, 0.07), 0 1px 3px rgba(10, 22, 40, 0.04);
+  --shadow-lg: 0 12px 32px rgba(10, 22, 40, 0.12), 0 2px 6px rgba(10, 22, 40, 0.05);
+
+  /* Focus Ring */
+  --focus-ring: #0f6b72;
+
+  /* Motion Timing */
+  --ease-wismu: cubic-bezier(0.16, 1, 0.3, 1);
+
+  /* Typography Families */
+  --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-serif: "Source Serif 4", ui-serif, Georgia, serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+.dark {
+  --bg-canvas: #09111e;
+  --bg-surface: #0f1b2d;
+  --bg-surface-subtle: #14243b;
+  --bg-surface-elevated: #162842;
+  --bg-sidebar: #0c1728;
+  --bg-topbar: rgba(12, 23, 40, 0.92);
+
+  --text-primary: #eef2f7;
+  --text-secondary: #b4c2d4;
+  --text-muted: #8b9db6;
+  --text-inverse: #0a1628;
+
+  --border-subtle: #1c2d47;
+  --border-default: #263b5a;
+  --border-strong: #39537a;
+
+  --brand-primary: #e7edf5;
+  --brand-primary-hover: #ffffff;
+  --brand-primary-fg: #0a1628;
+  --brand-secondary: #2aa7b0;
+  --brand-secondary-hover: #3abcc5;
+  --brand-secondary-fg: #07191b;
+  --brand-accent: #d4ad55;
+  --brand-accent-soft: #2a2414;
+
+  --status-info-bg: #11243d;
+  --status-info-border: #254670;
+  --status-info-fg: #9cc4f0;
+
+  --status-success-bg: #0e2924;
+  --status-success-border: #1e5246;
+  --status-success-fg: #82d4ba;
+
+  --status-warning-bg: #292112;
+  --status-warning-border: #59441e;
+  --status-warning-fg: #e5c479;
+
+  --status-error-bg: #2c1618;
+  --status-error-border: #612c2c;
+  --status-error-fg: #f0a4a0;
+
+  --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.28);
+  --shadow-sm: 0 2px 6px rgba(0, 0, 0, 0.32);
+  --shadow-md: 0 6px 18px rgba(0, 0, 0, 0.4);
+  --shadow-lg: 0 16px 36px rgba(0, 0, 0, 0.52);
+
+  --focus-ring: #38b5be;
+}
+
+@theme inline {
+  --font-sans: var(--font-sans);
+  --font-serif: var(--font-serif);
+  --font-mono: var(--font-mono);
+
+  --color-navy-950: var(--wismu-navy-950);
+  --color-navy-900: var(--wismu-navy-900);
+  --color-navy-800: var(--wismu-navy-800);
+  --color-navy-700: var(--wismu-navy-700);
+  --color-navy-600: var(--wismu-navy-600);
+  --color-navy-100: var(--wismu-navy-100);
+  --color-navy-50: var(--wismu-navy-50);
+
+  --color-teal-900: var(--wismu-teal-900);
+  --color-teal-800: var(--wismu-teal-800);
+  --color-teal-700: var(--wismu-teal-700);
+  --color-teal-600: var(--wismu-teal-600);
+  --color-teal-500: var(--wismu-teal-500);
+  --color-teal-100: var(--wismu-teal-100);
+  --color-teal-50: var(--wismu-teal-50);
+
+  --color-gold-800: var(--wismu-gold-800);
+  --color-gold-700: var(--wismu-gold-700);
+  --color-gold-600: var(--wismu-gold-600);
+  --color-gold-500: var(--wismu-gold-500);
+  --color-gold-100: var(--wismu-gold-100);
+  --color-gold-50: var(--wismu-gold-50);
+}
+
+/* Base Layer & Accessibility */
+@layer base {
+  html {
+    background-color: var(--bg-canvas);
+    color: var(--text-primary);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    scroll-behavior: smooth;
+  }
+
+  html[lang="ar"] {
+    --font-sans: "IBM Plex Sans Arabic", "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+    --font-serif: "IBM Plex Sans Arabic", "Source Serif 4", ui-serif, serif;
+  }
+
+  body {
+    background-color: var(--bg-canvas);
+    color: var(--text-primary);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  h1, h2, h3, h4 {
+    text-wrap: balance;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: 2px;
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Bidirectional helpers for mixed Arabic + English / LTR tokens */
+.bidi-isolate {
+  unicode-bidi: isolate;
+}
+
+.bidi-ltr {
+  direction: ltr;
+  unicode-bidi: isolate;
+}
+
+/* Subtle institutional skeleton shimmer (respects reduced motion) */
+@keyframes wismu-shimmer {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}
+
+.wismu-skeleton {
+  background: linear-gradient(
+    90deg,
+    var(--bg-surface-subtle) 25%,
+    var(--border-subtle) 50%,
+    var(--bg-surface-subtle) 75%
+  );
+  background-size: 200% 100%;
+  animation: wismu-shimmer 1.6s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+  .wismu-skeleton {
+    animation: none;
+  }
+}

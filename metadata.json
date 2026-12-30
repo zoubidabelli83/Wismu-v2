@@ -1,0 +1,6 @@
+{
+  "name": "WISMU",
+  "description": "AI-Powered Learning Design & Development Ecosystem — Design First. Generate Smarter. Teach Better.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
