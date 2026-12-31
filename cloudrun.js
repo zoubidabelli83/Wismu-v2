@@ -985,6 +985,21 @@ var init_logger = __esm({
 });
 
 // server/database/client.ts
+function isPgSocketError(err, visited = /* @__PURE__ */ new Set()) {
+  if (!err || typeof err !== "object" || visited.has(err)) return false;
+  visited.add(err);
+  const shaped = err;
+  if (typeof shaped.code === "string" && SOCKET_ERROR_CODES.has(shaped.code) && (shaped.syscall === "connect" || typeof shaped.path === "string" && shaped.path.includes(".s.PGSQL."))) {
+    return true;
+  }
+  if (Array.isArray(shaped.errors)) {
+    if (shaped.errors.some((inner) => isPgSocketError(inner, visited))) return true;
+  }
+  if (shaped.cause) {
+    return isPgSocketError(shaped.cause, visited);
+  }
+  return false;
+}
 function collectErrorCodes(err, visited = /* @__PURE__ */ new Set()) {
   if (!err || typeof err !== "object" || visited.has(err)) return [];
   visited.add(err);
@@ -1017,6 +1032,12 @@ function classifyDbUnavailableReason(err) {
   if (err && typeof err === "object" && "name" in err && err.name === "DatabaseNotConfiguredError") {
     return "not_configured";
   }
+  if (codes.some((code) => DB_INVALID_CONFIG_CODES.has(code))) {
+    return "invalid_config";
+  }
+  if (err && typeof err === "object" && "name" in err && err.name === "DatabaseConfigError") {
+    return "invalid_config";
+  }
   if (codes.some((code) => DB_AUTH_CODES.has(code))) {
     const host = process.env["SQL_HOST"]?.trim();
     const hasPassword = Boolean(process.env["SQL_PASSWORD"]);
@@ -1025,7 +1046,7 @@ function classifyDbUnavailableReason(err) {
     }
     return "auth_failed";
   }
-  if (codes.some((code) => DB_CONNECTION_CODES.has(code))) {
+  if (codes.some((code) => DB_CONNECTION_CODES.has(code)) || isPgSocketError(err)) {
     return "connection_failed";
   }
   return null;
@@ -1075,7 +1096,7 @@ async function withTransaction(context, fn) {
     handleDbError(context, err);
   }
 }
-var DB_NOT_CONFIGURED_CODES, DB_AUTH_CODES, DB_CONNECTION_CODES;
+var DB_NOT_CONFIGURED_CODES, DB_INVALID_CONFIG_CODES, DB_AUTH_CODES, DB_CONNECTION_CODES, SOCKET_ERROR_CODES;
 var init_client = __esm({
   "server/database/client.ts"() {
     init_db();
@@ -1083,6 +1104,7 @@ var init_client = __esm({
     init_errors();
     init_logger();
     DB_NOT_CONFIGURED_CODES = /* @__PURE__ */ new Set(["DB_NOT_CONFIGURED"]);
+    DB_INVALID_CONFIG_CODES = /* @__PURE__ */ new Set(["DB_INVALID_CONFIG"]);
     DB_AUTH_CODES = /* @__PURE__ */ new Set(["28P01", "28000"]);
     DB_CONNECTION_CODES = /* @__PURE__ */ new Set([
       "ECONNREFUSED",
@@ -1101,6 +1123,7 @@ var init_client = __esm({
       "08006",
       "53300"
     ]);
+    SOCKET_ERROR_CODES = /* @__PURE__ */ new Set(["ENOENT", "EACCES"]);
   }
 });
 

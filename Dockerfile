@@ -32,6 +32,10 @@ RUN npm install --omit=dev --no-audit --no-fund
 
 COPY --from=builder /app/cloudrun.js ./cloudrun.js
 
+# Pre-create writable ephemeral local-storage directories for non-root USER node
+RUN mkdir -p /app/storage/uploads /app/storage/resources \
+  && chown -R node:node /app/storage
+
 USER node
 
 EXPOSE 8080

@@ -10,11 +10,14 @@ export type DbExecutor = typeof db | DbTransaction;
 
 export type DbUnavailableReason =
   | 'not_configured'
+  | 'invalid_config'
   | 'missing_tcp_password'
   | 'auth_failed'
   | 'connection_failed';
 
 const DB_NOT_CONFIGURED_CODES = new Set(['DB_NOT_CONFIGURED']);
+
+const DB_INVALID_CONFIG_CODES = new Set(['DB_INVALID_CONFIG']);
 
 const DB_AUTH_CODES = new Set(['28P01', '28000']);
 
@@ -36,11 +39,36 @@ const DB_CONNECTION_CODES = new Set([
   '53300',
 ]);
 
+const SOCKET_ERROR_CODES = new Set(['ENOENT', 'EACCES']);
+
 interface PgErrorShape {
   name?: string;
   code?: string;
+  syscall?: string;
+  path?: string;
   cause?: unknown;
   errors?: unknown[];
+}
+
+function isPgSocketError(err: unknown, visited = new Set<object>()): boolean {
+  if (!err || typeof err !== 'object' || visited.has(err)) return false;
+  visited.add(err);
+  const shaped = err as PgErrorShape;
+  if (
+    typeof shaped.code === 'string' &&
+    SOCKET_ERROR_CODES.has(shaped.code) &&
+    (shaped.syscall === 'connect' ||
+      (typeof shaped.path === 'string' && shaped.path.includes('.s.PGSQL.')))
+  ) {
+    return true;
+  }
+  if (Array.isArray(shaped.errors)) {
+    if (shaped.errors.some((inner) => isPgSocketError(inner, visited))) return true;
+  }
+  if (shaped.cause) {
+    return isPgSocketError(shaped.cause, visited);
+  }
+  return false;
 }
 
 function collectErrorCodes(err: unknown, visited = new Set<object>()): string[] {
@@ -83,6 +111,17 @@ export function classifyDbUnavailableReason(err: unknown): DbUnavailableReason |
   ) {
     return 'not_configured';
   }
+  if (codes.some((code) => DB_INVALID_CONFIG_CODES.has(code))) {
+    return 'invalid_config';
+  }
+  if (
+    err &&
+    typeof err === 'object' &&
+    'name' in err &&
+    (err as PgErrorShape).name === 'DatabaseConfigError'
+  ) {
+    return 'invalid_config';
+  }
   if (codes.some((code) => DB_AUTH_CODES.has(code))) {
     const host = process.env['SQL_HOST']?.trim();
     const hasPassword = Boolean(process.env['SQL_PASSWORD']);
@@ -91,7 +130,7 @@ export function classifyDbUnavailableReason(err: unknown): DbUnavailableReason |
     }
     return 'auth_failed';
   }
-  if (codes.some((code) => DB_CONNECTION_CODES.has(code))) {
+  if (codes.some((code) => DB_CONNECTION_CODES.has(code)) || isPgSocketError(err)) {
     return 'connection_failed';
   }
   return null;
