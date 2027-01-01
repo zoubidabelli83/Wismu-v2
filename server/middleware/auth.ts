@@ -1,5 +1,6 @@
 import type { NextFunction, Request, Response } from 'express';
 import { adminAuth } from '../../src/lib/firebase-admin.ts';
+import { isWismuRole } from '../../src/types/roles.ts';
 import { getOrCreateUser } from '../services/userService.ts';
 import { unauthorized } from '../utils/errors.ts';
 import { logger } from '../utils/logger.ts';
@@ -101,11 +102,14 @@ export async function requireAuth(req: Request, _res: Response, next: NextFuncti
       return;
     }
 
+    const verifiedClaimRole = isWismuRole(decoded['role']) ? decoded['role'] : undefined;
+
     req.user = {
       uid: decoded.uid,
       email: typeof decoded.email === 'string' ? decoded.email : '',
       fullName: typeof decoded.name === 'string' ? decoded.name : '',
       emailVerified: Boolean(decoded.email_verified),
+      ...(verifiedClaimRole ? { role: verifiedClaimRole } : {}),
     };
     next();
   } catch (err) {

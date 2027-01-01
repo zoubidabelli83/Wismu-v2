@@ -75,19 +75,23 @@ export interface ApiRequestOptions extends Omit<RequestInit, 'body'> {
   requiresAuth?: boolean;
 }
 
-async function getBearerToken(requiresAuth: boolean): Promise<string | null> {
+async function getBearerToken(
+  requiresAuth: boolean,
+  forceRefresh = false,
+): Promise<string | null> {
   if (!requiresAuth) return null;
   await auth.authStateReady();
   const user = auth.currentUser;
   if (!user) {
     throw new ApiError('Please sign in to continue.', 401, 'UNAUTHORIZED');
   }
-  return user.getIdToken();
+  return user.getIdToken(forceRefresh);
 }
 
 export async function apiRequest<T>(
   path: string,
   options: ApiRequestOptions = {},
+  hasRetriedAuth = false,
 ): Promise<T> {
   const {
     body,
@@ -100,7 +104,7 @@ export async function apiRequest<T>(
 
   const baseUrl = resolveBaseUrl();
   const url = `${baseUrl}${path.startsWith('/') ? path : `/${path}`}`;
-  const token = await getBearerToken(requiresAuth);
+  const token = await getBearerToken(requiresAuth, hasRetriedAuth);
 
   const headers = new Headers(rawHeaders);
   headers.set('Accept', 'application/json');
@@ -151,6 +155,22 @@ export async function apiRequest<T>(
           ? (payload as { error?: { message?: string; code?: string; details?: unknown } }).error
           : undefined;
       const resolvedCode = errorObj?.code || `HTTP_${response.status}`;
+
+      // Refresh an expired Firebase ID token once and replay the rejected request.
+      if (
+        response.status === 401 &&
+        resolvedCode === 'UNAUTHORIZED' &&
+        requiresAuth &&
+        !hasRetriedAuth &&
+        auth.currentUser
+      ) {
+        clearTimeout(timeoutId);
+        if (callerSignal) {
+          callerSignal.removeEventListener('abort', onCallerAbort);
+        }
+        return apiRequest<T>(path, options, true);
+      }
+
       const fallbackMessage = resolveApiErrorMessage(resolvedCode, response.status, 'request');
       throw new ApiError(
         errorObj?.message || fallbackMessage,
@@ -198,10 +218,11 @@ export async function apiRequest<T>(
 export async function apiDownload(
   path: string,
   fallbackFilename: string,
+  hasRetriedAuth = false,
 ): Promise<void> {
   const baseUrl = resolveBaseUrl();
   const url = `${baseUrl}${path.startsWith('/') ? path : `/${path}`}`;
-  const token = await getBearerToken(true);
+  const token = await getBearerToken(true, hasRetriedAuth);
 
   const headers = new Headers();
   if (token) {
@@ -236,6 +257,17 @@ export async function apiDownload(
         ? (payload as { error?: { message?: string; code?: string } }).error
         : undefined;
     const resolvedCode = errorObj?.code || `HTTP_${response.status}`;
+
+    // Refresh an expired Firebase ID token once and replay the rejected download.
+    if (
+      response.status === 401 &&
+      resolvedCode === 'UNAUTHORIZED' &&
+      !hasRetriedAuth &&
+      auth.currentUser
+    ) {
+      return apiDownload(path, fallbackFilename, true);
+    }
+
     const fallbackMessage = resolveApiErrorMessage(resolvedCode, response.status, 'download');
     throw new ApiError(
       errorObj?.message || fallbackMessage,

@@ -4025,6 +4025,92 @@ var init_qualityAssuranceEngine = __esm({
   }
 });
 
+// server/config/runtimeConfig.ts
+init_db();
+var STAGING_CLOUD_SQL_CONNECTION_NAME = "wismu-staging-519318:europe-west1:wismu-staging-pg";
+var STAGING_CLOUD_SQL_SOCKET_PATH = `/cloudsql/${STAGING_CLOUD_SQL_CONNECTION_NAME}`;
+var DEFAULT_CLOUD_RUN_PORT = 8080;
+function createRuntimeConfigError(message) {
+  const err = new Error(message);
+  err.name = "RuntimeConfigError";
+  err.code = "RUNTIME_INVALID_CONFIG";
+  return err;
+}
+function resolveRuntimePort(rawPort = process.env["PORT"]) {
+  const raw = rawPort?.trim();
+  if (!raw) return DEFAULT_CLOUD_RUN_PORT;
+  if (!/^\d+$/.test(raw)) {
+    throw createRuntimeConfigError("PORT must be an integer between 1 and 65535.");
+  }
+  const parsed = Number(raw);
+  if (!Number.isInteger(parsed) || parsed < 1 || parsed > 65535) {
+    throw createRuntimeConfigError("PORT must be an integer between 1 and 65535.");
+  }
+  return parsed;
+}
+function parseCorsAllowedOrigins(rawOrigins = process.env["CORS_ALLOWED_ORIGINS"]) {
+  if (!rawOrigins || !rawOrigins.trim()) return [];
+  const valid = [];
+  for (const entry of rawOrigins.split(",")) {
+    const trimmed = entry.trim();
+    if (!trimmed) continue;
+    let parsed;
+    try {
+      parsed = new URL(trimmed);
+    } catch {
+      throw createRuntimeConfigError("CORS_ALLOWED_ORIGINS contains an invalid URL.");
+    }
+    if (parsed.protocol !== "https:" && parsed.protocol !== "http:") {
+      throw createRuntimeConfigError("CORS_ALLOWED_ORIGINS must use http or https origins.");
+    }
+    if (!valid.includes(parsed.origin)) {
+      valid.push(parsed.origin);
+    }
+  }
+  return valid;
+}
+function resolveRuntimeStorageProvider(rawProvider = process.env["STORAGE_PROVIDER"]) {
+  const normalized = (rawProvider ?? "").trim().toLowerCase();
+  if (!normalized || normalized === "local") return "local";
+  if (normalized === "gcs") return "gcs";
+  throw createRuntimeConfigError('STORAGE_PROVIDER must be either "local" or "gcs".');
+}
+function loadRuntimeConfig() {
+  const nodeEnv = process.env["NODE_ENV"] === "production" ? "production" : "development";
+  const port = resolveRuntimePort(process.env["PORT"]);
+  const sqlHost = process.env["SQL_HOST"]?.trim() || "";
+  const configIssue = getDatabaseConfigIssue();
+  const isUnixSocket = sqlHost.startsWith("/");
+  const hostType = !sqlHost ? "unset" : isUnixSocket ? "unix-socket" : "tcp";
+  const poolMax = process.env["SQL_POOL_MAX"]?.trim() ? parseDatabasePoolMax(process.env["SQL_POOL_MAX"]) : DEFAULT_SQL_POOL_MAX;
+  const tcpPort = isUnixSocket ? null : sqlHost ? parseDatabasePort(process.env["SQL_PORT"]) : process.env["SQL_PORT"]?.trim() ? parseDatabasePort(process.env["SQL_PORT"]) : DEFAULT_SQL_PORT;
+  const ssl = sqlHost ? resolveDatabaseSslConfig(sqlHost, process.env["SQL_SSL"], process.env["SQL_SSL_CA"]) : void 0;
+  const corsAllowedOrigins = parseCorsAllowedOrigins(process.env["CORS_ALLOWED_ORIGINS"]);
+  const storageProvider = resolveRuntimeStorageProvider(process.env["STORAGE_PROVIDER"]);
+  return {
+    nodeEnv,
+    port,
+    sql: {
+      configured: configIssue === null,
+      configIssue,
+      hostType,
+      port: tcpPort,
+      poolMax,
+      sslEnabled: Boolean(ssl && typeof ssl === "object" && ssl.rejectUnauthorized === true),
+      hasPassword: Boolean(process.env["SQL_PASSWORD"])
+    },
+    corsAllowedOrigins,
+    storage: {
+      provider: storageProvider,
+      hasBucketName: Boolean(process.env["GCS_BUCKET_NAME"]?.trim()),
+      hasProjectId: Boolean(process.env["GCS_PROJECT_ID"]?.trim())
+    },
+    ai: {
+      hasGeminiApiKey: Boolean(process.env["GEMINI_API_KEY"]?.trim())
+    }
+  };
+}
+
 // server/cloudRun.ts
 init_client();
 
@@ -4353,6 +4439,18 @@ var adminApp = getApps().length ? getApp() : initializeApp({
 });
 var adminAuth = getAuth(adminApp);
 
+// src/types/roles.ts
+var WISMU_ROLES = [
+  "platform_admin",
+  "institution_admin",
+  "teacher_trainer",
+  "instructional_designer",
+  "learner_student"
+];
+function isWismuRole(value) {
+  return typeof value === "string" && WISMU_ROLES.includes(value);
+}
+
 // server/services/userService.ts
 init_client();
 init_errors();
@@ -4521,11 +4619,13 @@ async function requireAuth(req, _res, next) {
       next(unauthorized("Invalid authentication token."));
       return;
     }
+    const verifiedClaimRole = isWismuRole(decoded["role"]) ? decoded["role"] : void 0;
     req.user = {
       uid: decoded.uid,
       email: typeof decoded.email === "string" ? decoded.email : "",
       fullName: typeof decoded.name === "string" ? decoded.name : "",
-      emailVerified: Boolean(decoded.email_verified)
+      emailVerified: Boolean(decoded.email_verified),
+      ...verifiedClaimRole ? { role: verifiedClaimRole } : {}
     };
     next();
   } catch (err) {
@@ -15430,29 +15530,22 @@ function createApp() {
 
 // server/cloudRun.ts
 init_logger();
-var DEFAULT_PORT = 8080;
 var SHUTDOWN_GRACE_PERIOD_MS = 1e4;
-function resolvePort() {
-  const raw = process.env["PORT"]?.trim();
-  if (!raw) return DEFAULT_PORT;
-  if (!/^\d+$/.test(raw)) {
-    throw new Error("PORT must be an integer between 1 and 65535.");
-  }
-  const parsed = Number(raw);
-  if (!Number.isInteger(parsed) || parsed < 1 || parsed > 65535) {
-    throw new Error("PORT must be an integer between 1 and 65535.");
-  }
-  return parsed;
-}
 function startCloudRunServer() {
+  const config = loadRuntimeConfig();
   const app = createApp();
-  const port = resolvePort();
+  const port = config.port;
   const host = "0.0.0.0";
   const server = app.listen(port, host, () => {
     logger.info("cloud_run_server_started", {
       port,
       host,
-      mode: process.env["NODE_ENV"] === "production" ? "production" : "development"
+      mode: config.nodeEnv,
+      databaseConfigured: config.sql.configured,
+      databaseHostType: config.sql.hostType,
+      storageProvider: config.storage.provider,
+      geminiConfigured: config.ai.hasGeminiApiKey,
+      corsOriginCount: config.corsAllowedOrigins.length
     });
   });
   server.on("error", (err) => {

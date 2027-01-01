@@ -1,33 +1,26 @@
+import { loadRuntimeConfig } from './config/runtimeConfig.ts';
 import { pool } from './database/client.ts';
 import { createApp } from './index.ts';
 import { logger } from './utils/logger.ts';
 
-const DEFAULT_PORT = 8080;
 const SHUTDOWN_GRACE_PERIOD_MS = 10_000;
 
-function resolvePort(): number {
-  const raw = process.env['PORT']?.trim();
-  if (!raw) return DEFAULT_PORT;
-  if (!/^\d+$/.test(raw)) {
-    throw new Error('PORT must be an integer between 1 and 65535.');
-  }
-  const parsed = Number(raw);
-  if (!Number.isInteger(parsed) || parsed < 1 || parsed > 65535) {
-    throw new Error('PORT must be an integer between 1 and 65535.');
-  }
-  return parsed;
-}
-
 function startCloudRunServer(): void {
+  const config = loadRuntimeConfig();
   const app = createApp();
-  const port = resolvePort();
+  const port = config.port;
   const host = '0.0.0.0';
 
   const server = app.listen(port, host, () => {
     logger.info('cloud_run_server_started', {
       port,
       host,
-      mode: process.env['NODE_ENV'] === 'production' ? 'production' : 'development',
+      mode: config.nodeEnv,
+      databaseConfigured: config.sql.configured,
+      databaseHostType: config.sql.hostType,
+      storageProvider: config.storage.provider,
+      geminiConfigured: config.ai.hasGeminiApiKey,
+      corsOriginCount: config.corsAllowedOrigins.length,
     });
   });
 

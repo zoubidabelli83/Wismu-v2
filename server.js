@@ -4356,6 +4356,18 @@ var adminApp = getApps().length ? getApp() : initializeApp({
 });
 var adminAuth = getAuth(adminApp);
 
+// src/types/roles.ts
+var WISMU_ROLES = [
+  "platform_admin",
+  "institution_admin",
+  "teacher_trainer",
+  "instructional_designer",
+  "learner_student"
+];
+function isWismuRole(value) {
+  return typeof value === "string" && WISMU_ROLES.includes(value);
+}
+
 // server/services/userService.ts
 init_client();
 init_errors();
@@ -4524,11 +4536,13 @@ async function requireAuth(req, _res, next) {
       next(unauthorized("Invalid authentication token."));
       return;
     }
+    const verifiedClaimRole = isWismuRole(decoded["role"]) ? decoded["role"] : void 0;
     req.user = {
       uid: decoded.uid,
       email: typeof decoded.email === "string" ? decoded.email : "",
       fullName: typeof decoded.name === "string" ? decoded.name : "",
-      emailVerified: Boolean(decoded.email_verified)
+      emailVerified: Boolean(decoded.email_verified),
+      ...verifiedClaimRole ? { role: verifiedClaimRole } : {}
     };
     next();
   } catch (err) {

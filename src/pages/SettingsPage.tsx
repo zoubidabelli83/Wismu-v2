@@ -2,6 +2,7 @@ import {
   ArrowRight,
   Database,
   Globe,
+  KeyRound,
   LogOut,
   MailCheck,
   Monitor,
@@ -31,9 +32,13 @@ import { useAuth } from '../context/AuthContext.tsx';
 import { usePreferences } from '../context/PreferencesContext.tsx';
 import { COUNTRIES } from '../data/countries.ts';
 import { AUTH_TRANSLATIONS, SUPPORTED_LANGUAGES } from '../i18n/index.ts';
-import { resendFirebaseVerificationEmail } from '../lib/firebase.ts';
+import {
+  requestFirebasePasswordReset,
+  resendFirebaseVerificationEmail,
+} from '../lib/firebase.ts';
 import { aiApi } from '../services/api/wismuApi.ts';
 import { PROFESSIONAL_ROLES, type ExperienceLevel } from '../types/auth.ts';
+import { DEFAULT_ASSIGNED_ROLE, WISMU_ROLE_METADATA } from '../types/roles.ts';
 import type { Language, RouteId, ThemePreference } from '../types/navigation.ts';
 
 interface SettingsPageProps {
@@ -70,6 +75,7 @@ export function SettingsPage({ onNavigate }: SettingsPageProps) {
   const [errorBanner, setErrorBanner] = useState<string | null>(null);
   const [savingProfile, setSavingProfile] = useState(false);
   const [resendingEmail, setResendingEmail] = useState(false);
+  const [sendingResetEmail, setSendingResetEmail] = useState(false);
   const [resetModalOpen, setResetModalOpen] = useState(false);
   const [dismissedProfileError, setDismissedProfileError] = useState(false);
   const [aiStatus, setAiStatus] = useState<
@@ -172,6 +178,50 @@ export function SettingsPage({ onNavigate }: SettingsPageProps) {
       setResendingEmail(false);
     }
   };
+
+  const handleSendPasswordReset = async () => {
+    const email = firebaseUser?.email?.trim();
+    if (!email) return;
+    setErrorBanner(null);
+    setSendingResetEmail(true);
+    try {
+      await requestFirebasePasswordReset(email);
+      notifySaved(
+        language === 'fr'
+          ? 'E-mail de réinitialisation du mot de passe envoyé.'
+          : language === 'ar'
+            ? 'تم إرسال رسالة إعادة تعيين كلمة المرور.'
+            : 'Password reset email sent.',
+      );
+    } catch {
+      setErrorBanner(
+        language === 'fr'
+          ? 'Impossible d’envoyer l’e-mail de réinitialisation.'
+          : language === 'ar'
+            ? 'تعذّر إرسال رسالة إعادة تعيين كلمة المرور.'
+            : 'Unable to send password reset email right now.',
+      );
+    } finally {
+      setSendingResetEmail(false);
+    }
+  };
+
+  const signInProviders = (firebaseUser?.providerData ?? []).map((p) => p.providerId);
+  const hasPasswordProvider = signInProviders.includes('password');
+  const providerSummary = signInProviders.length
+    ? signInProviders
+        .map((id) => (id === 'google.com' ? 'Google' : id === 'password' ? 'Email & Password' : id))
+        .join(', ')
+    : 'Firebase Authentication';
+  const lastSignInDisplay = firebaseUser?.metadata.lastSignInTime
+    ? new Date(firebaseUser.metadata.lastSignInTime).toLocaleString(language)
+    : '—';
+  const createdDisplay = profile?.createdAt
+    ? new Date(profile.createdAt).toLocaleDateString(language)
+    : firebaseUser?.metadata.creationTime
+      ? new Date(firebaseUser.metadata.creationTime).toLocaleDateString(language)
+      : '—';
+  const defaultRoleMeta = WISMU_ROLE_METADATA[DEFAULT_ASSIGNED_ROLE];
 
   const themeOptions: Array<{ value: ThemePreference; label: string; icon: typeof Sun }> = [
     { value: 'light', label: t.theme.light, icon: Sun },
@@ -366,6 +416,87 @@ export function SettingsPage({ onNavigate }: SettingsPageProps) {
                   </Button>
                 </div>
               </form>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <CardTitle>
+                    {language === 'fr'
+                      ? 'Sécurité & session'
+                      : language === 'ar'
+                        ? 'الأمان والجلسة'
+                        : 'Account Security & Session'}
+                  </CardTitle>
+                  <CardDescription>
+                    {language === 'fr'
+                      ? 'Informations de connexion et rôle géré par le serveur.'
+                      : language === 'ar'
+                        ? 'معلومات الجلسة والصلاحية المُدارة من الخادم.'
+                        : 'Sign-in method, session activity, and backend-managed access role.'}
+                  </CardDescription>
+                </div>
+                <Badge variant="navy">{defaultRoleMeta.label}</Badge>
+              </div>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <dl className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
+                <div>
+                  <dt className="text-xs font-medium text-[var(--text-muted)]">
+                    {language === 'fr' ? 'Méthode de connexion' : language === 'ar' ? 'طريقة الدخول' : 'Sign-in method'}
+                  </dt>
+                  <dd className="mt-1 text-[var(--text-primary)] font-medium">{providerSummary}</dd>
+                </div>
+                <div>
+                  <dt className="text-xs font-medium text-[var(--text-muted)]">
+                    {language === 'fr' ? 'Dernière connexion' : language === 'ar' ? 'آخر تسجيل دخول' : 'Last sign-in'}
+                  </dt>
+                  <dd className="mt-1 text-[var(--text-primary)]">{lastSignInDisplay}</dd>
+                </div>
+                <div>
+                  <dt className="text-xs font-medium text-[var(--text-muted)]">
+                    {language === 'fr' ? 'Compte créé le' : language === 'ar' ? 'تاريخ الإنشاء' : 'Account created'}
+                  </dt>
+                  <dd className="mt-1 text-[var(--text-primary)]">{createdDisplay}</dd>
+                </div>
+                <div>
+                  <dt className="text-xs font-medium text-[var(--text-muted)]">
+                    {language === 'fr' ? 'Statut du compte' : language === 'ar' ? 'حالة الحساب' : 'Account status'}
+                  </dt>
+                  <dd className="mt-1 text-[var(--text-primary)]">
+                    {isEmailVerified
+                      ? language === 'fr' ? 'Actif (e-mail vérifié)' : language === 'ar' ? 'نشط (بريد موثّق)' : 'Active (verified)'
+                      : language === 'fr' ? 'Vérification en attente' : language === 'ar' ? 'بانتظار التحقق' : 'Verification pending'}
+                  </dd>
+                </div>
+              </dl>
+
+              <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--border-subtle)] pt-4">
+                <p className="text-xs text-[var(--text-secondary)] max-w-[54ch]">
+                  {language === 'fr'
+                    ? 'Les rôles d’accès et la suppression complète du compte sont vérifiés côté serveur uniquement.'
+                    : language === 'ar'
+                      ? 'تُدار صلاحيات الوصول وطلبات حذف الحساب الكامل من الخادم فقط.'
+                      : 'Access roles are assigned and verified strictly by the backend. Full account deletion requires backend re-authentication and operator confirmation.'}
+                </p>
+                {hasPasswordProvider && (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    loading={sendingResetEmail}
+                    startIcon={<KeyRound className="h-4 w-4" aria-hidden="true" />}
+                    onClick={handleSendPasswordReset}
+                  >
+                    {language === 'fr'
+                      ? 'Réinitialiser le mot de passe'
+                      : language === 'ar'
+                        ? 'إعادة تعيين كلمة المرور'
+                        : 'Send Password Reset Email'}
+                  </Button>
+                )}
+              </div>
             </CardContent>
           </Card>
         </div>
