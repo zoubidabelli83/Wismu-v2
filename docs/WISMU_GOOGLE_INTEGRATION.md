@@ -11,7 +11,7 @@ This document maps WISMU's existing frontend, authentication, backend API, and s
 | Firestore database | `ai-studio-wismulearningeco-0c3eafb7-80cc-42a1-93ea-4db2dcd50318` | Configured in `firebase-applet-config.json` (never used as a duplicate relational DB) |
 | Google Cloud staging project | `wismu-staging-519318` (`europe-west1`) | External; not accessible from this container |
 | Cloud SQL staging instance | `wismu-staging-pg` (`wismu-staging-519318:europe-west1:wismu-staging-pg`) | External; PostgreSQL 18.7 |
-| Staging database & runtime role | `wismu_staging` / `wismu_runtime` | External; schema push & grants performed outside AI Studio (Phase 28E) |
+| Staging database & runtime role | `wismu_staging` / `wismu_app_runtime` | External; schema owned by `wismu_migrator`, runtime DML-only via `wismu_app_runtime` |
 | Staging frontend | `https://wismu-v2-staging.vercel.app` | External Vercel project |
 | AI Studio application URL | `https://wismu-studio.ai.studio` | External alias |
 | Staging Cloud Run backend | **Not yet deployed** | Do not invent a service URL |

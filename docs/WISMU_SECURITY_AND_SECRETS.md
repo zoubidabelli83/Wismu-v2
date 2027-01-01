@@ -4,7 +4,7 @@
 
 | Variable | Classification | Storage Location | Mounted on Cloud Run? |
 | --- | :---: | --- | :---: |
-| `SQL_PASSWORD` (`wismu_runtime`) | **Confidential** | Google Secret Manager (`wismu-staging-sql-password`) | Yes (secret ref) |
+| `SQL_PASSWORD` (`wismu_app_runtime`) | **Confidential** | Google Secret Manager resource `wismu-staging-app-sql-password` (Cloud Run mapping: `SQL_PASSWORD=wismu-staging-app-sql-password:2`) | Yes (secret ref, version `2`) |
 | `SQL_ADMIN_PASSWORD` (`wismu_migrator`) | **Confidential** | Google Secret Manager (`wismu-staging-sql-admin-password`) | **No (CLI migration only)** |
 | `GEMINI_API_KEY` | **Confidential** | Google Secret Manager (`wismu-staging-gemini-api-key`) | Optional (when AI enabled) |
 | `SQL_HOST`, `SQL_DB_NAME`, `SQL_USER`, `SQL_POOL_MAX` | Non-secret config | Cloud Run environment variables | Yes |
@@ -15,13 +15,13 @@
 ## 2. Least-Privilege IAM (`wismu-staging-runtime@wismu-staging-519318.iam.gserviceaccount.com`)
 
 - `roles/cloudsql.client` on project `wismu-staging-519318` (Unix socket mount).
-- `roles/secretmanager.secretAccessor` **scoped strictly to `wismu-staging-sql-password`** (and `wismu-staging-gemini-api-key` only when AI is enabled).
+- `roles/secretmanager.secretAccessor` **scoped strictly to `wismu-staging-app-sql-password`** (and `wismu-staging-gemini-api-key` only when AI is enabled).
 - **Never** grant `roles/editor`, `roles/owner`, project-wide `secretAccessor`, `roles/iam.serviceAccountKeyCreator`, or access to `wismu-staging-sql-admin-password`.
 - **Never** download or commit service-account JSON keys.
 
 ## 3. PostgreSQL Runtime Privileges
 
-- Runtime user `wismu_runtime` receives only `CONNECT`, `USAGE` on `public`, `SELECT/INSERT/UPDATE/DELETE` on tables, and `USAGE/SELECT` on sequences (plus default privileges from `wismu_migrator`).
+- Runtime user `wismu_app_runtime` is SQL-native (no `cloudsqlsuperuser`, `CREATEDB`, `CREATEROLE`, `REPLICATION`, or `BYPASSRLS`; `NOINHERIT`) and receives only `CONNECT`, `USAGE` on `public`, `SELECT/INSERT/UPDATE/DELETE` on tables, and `USAGE/SELECT` on sequences (plus default privileges from `wismu_migrator`).
 - Schema pushes (`drizzle-kit push`) run exclusively out-of-band with `wismu_migrator` — never automatically at server startup.
 
 ## 4. Administrative Account & Role Governance

@@ -16,8 +16,8 @@
 | `PORT` | Non-secret | Cloud Run (injected, default `8080`) | `server/config/runtimeConfig.ts`, `server/cloudRun.ts` | Implemented (`1–65535` validated) |
 | `SQL_HOST` | Non-secret | Cloud Run env (`/cloudsql/wismu-staging-519318:europe-west1:wismu-staging-pg`) | `src/db/index.ts`, `server/config/runtimeConfig.ts` | Pending Cloud Run deployment |
 | `SQL_DB_NAME` | Non-secret | Cloud Run env (`wismu_staging`) | `src/db/index.ts` | Pending Cloud Run deployment |
-| `SQL_USER` | Non-secret | Cloud Run env (`wismu_runtime`) | `src/db/index.ts` | Pending Cloud Run deployment |
-| `SQL_PASSWORD` | **Confidential** | Google Secret Manager (`wismu-staging-sql-password`) | `src/db/index.ts` | Requires external verification (Phase 28D) |
+| `SQL_USER` | Non-secret | Cloud Run env (`wismu_app_runtime`) | `src/db/index.ts` | Pending Cloud Run deployment |
+| `SQL_PASSWORD` | **Confidential** | Google Secret Manager resource `wismu-staging-app-sql-password` (Cloud Run mapping: `SQL_PASSWORD=wismu-staging-app-sql-password:2`) | `src/db/index.ts` | Pending Cloud Run deployment (version `2`) |
 | `SQL_POOL_MAX` | Non-secret | Cloud Run env (default `3`, range `1–50`) | `src/db/index.ts`, `server/config/runtimeConfig.ts` | Implemented (default `3`) |
 | `CORS_ALLOWED_ORIGINS` | Non-secret | Cloud Run env (`https://wismu-v2-staging.vercel.app,https://wismu-studio.ai.studio`) | `server/middleware/security.ts`, `server/config/runtimeConfig.ts` | Pending Cloud Run deployment |
 | `STORAGE_PROVIDER` | Non-secret | Cloud Run env (`local` initially; `gcs` later) | `server/services/gcsStorageService.ts`, `server/config/runtimeConfig.ts` | Implemented (defaults to `local`) |

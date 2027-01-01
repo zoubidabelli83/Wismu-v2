@@ -7,7 +7,7 @@
 - **Connection name:** `wismu-staging-519318:europe-west1:wismu-staging-pg`
 - **Cloud Run Unix socket path:** `/cloudsql/wismu-staging-519318:europe-west1:wismu-staging-pg`
 - **Database:** `wismu_staging`
-- **Runtime user:** `wismu_runtime` (DML only — no DDL, ownership, superuser, CREATEDB, or CREATEROLE)
+- **Runtime user:** `wismu_app_runtime` (SQL-native, DML only — no `cloudsqlsuperuser`, DDL, ownership, superuser, `CREATEDB`, `CREATEROLE`, `REPLICATION`, or `BYPASSRLS`; `NOINHERIT`)
 - **Migration user:** `wismu_migrator` (operator CLI only — never mounted on Cloud Run)
 
 ## Runtime vs Migration Separation
@@ -17,8 +17,8 @@
 | `SQL_HOST` | `/cloudsql/wismu-staging-519318:europe-west1:wismu-staging-pg` | `127.0.0.1` (via `cloud-sql-proxy`) | Non-secret |
 | `SQL_PORT` | Ignored for Unix socket | `5432` | Non-secret |
 | `SQL_DB_NAME` | `wismu_staging` | `wismu_staging` | Non-secret |
-| `SQL_USER` | `wismu_runtime` | — | Non-secret |
-| `SQL_PASSWORD` | Secret Manager `wismu-staging-sql-password` | — | **Confidential** |
+| `SQL_USER` | `wismu_app_runtime` | — | Non-secret |
+| `SQL_PASSWORD` | Secret Manager resource `wismu-staging-app-sql-password` (Cloud Run mapping: `SQL_PASSWORD=wismu-staging-app-sql-password:2`) | — | **Confidential** |
 | `SQL_ADMIN_USER` | Never set | `wismu_migrator` | Non-secret (CLI only) |
 | `SQL_ADMIN_PASSWORD` | Never set | Secret Manager `wismu-staging-sql-admin-password` | **Confidential** (CLI only) |
 | `SQL_POOL_MAX` | `3` (range `1–50`) | N/A | Non-secret |

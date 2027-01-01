@@ -22,7 +22,7 @@ Typed in `src/vite-env.d.ts`. These values are bundled into browser JavaScript �
 | `PORT` | `8080` | Injected automatically by Cloud Run; validated (`1–65535`) by `server/cloudRun.ts` |
 | `SQL_HOST` | `/cloudsql/wismu-staging-519318:europe-west1:wismu-staging-pg` | Unix socket; `SQL_PORT`, `SQL_SSL`, and `SQL_SSL_CA` are automatically ignored when `SQL_HOST` starts with `/` |
 | `SQL_DB_NAME` | `wismu_staging` | Staging PostgreSQL database |
-| `SQL_USER` | `wismu_runtime` | Least-privilege runtime PostgreSQL user |
+| `SQL_USER` | `wismu_app_runtime` | Dedicated SQL-native least-privilege runtime PostgreSQL user (separate from `wismu_migrator`) |
 | `SQL_POOL_MAX` | `3` | Default `3` (valid range `1–50`) |
 | `CORS_ALLOWED_ORIGINS` | `https://wismu-v2-staging.vercel.app,https://wismu-studio.ai.studio` | Exact origins, comma-separated; trailing slashes normalized automatically |
 | `STORAGE_PROVIDER` | `local` (initial staging) | Switch to `gcs` only after creating a staging bucket and granting bucket-level `roles/storage.objectUser` |

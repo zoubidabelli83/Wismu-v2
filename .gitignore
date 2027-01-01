@@ -6,3 +6,16 @@ coverage/
 *.log
 .env*
 !.env.example
+
+# Generated backend bundles (rebuilt by Vercel npm run build and Dockerfile build:cloudrun)
+server.js
+api/index.js
+cloudrun.js
+
+# Private keys & service-account credentials (defense-in-depth; keep .env.example)
+*service-account*.json
+*credentials*.json
+*.pem
+*.key
+*.p12
+*.pfx
