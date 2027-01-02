@@ -148,6 +148,8 @@ export function createDatabaseUnavailableError(): AppError {
   );
 }
 
+let dbNotConfiguredWarned = false;
+
 /**
  * Two-layer DB error handling: logs internal details safely and converts
  * raw PostgreSQL/driver errors into sanitized AppError instances.
@@ -159,14 +161,27 @@ export function handleDbError(context: string, err: unknown): never {
 
   const pgCode = getPgCode(err);
   const unavailableReason = classifyDbUnavailableReason(err);
-  logger.error('database_error', {
-    context,
-    pgCode,
-    unavailableReason: unavailableReason ?? undefined,
-    configIssue: getDatabaseConfigIssue() ?? undefined,
-    errorName: err instanceof Error ? err.name : typeof err,
-    databaseConfigured: isDatabaseConfigured(),
-  });
+  if (unavailableReason === 'not_configured') {
+    if (!dbNotConfiguredWarned) {
+      dbNotConfiguredWarned = true;
+      logger.warn('database_not_configured', {
+        context,
+        pgCode,
+        unavailableReason,
+        configIssue: getDatabaseConfigIssue() ?? undefined,
+        databaseConfigured: false,
+      });
+    }
+  } else {
+    logger.error('database_error', {
+      context,
+      pgCode,
+      unavailableReason: unavailableReason ?? undefined,
+      configIssue: getDatabaseConfigIssue() ?? undefined,
+      errorName: err instanceof Error ? err.name : typeof err,
+      databaseConfigured: isDatabaseConfigured(),
+    });
+  }
 
   if (pgCode === '23505') {
     throw conflict('A record with these unique values already exists.');

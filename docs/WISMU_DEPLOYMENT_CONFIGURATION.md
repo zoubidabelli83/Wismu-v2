@@ -42,6 +42,12 @@ gcloud run deploy "${SERVICE}" \
   --project="${PROJECT_ID}" \
   --service-account="${RUNTIME_SA}" \
   --add-cloudsql-instances="${CONN_NAME}" \
+  --min-instances=0 \
+  --max-instances=3 \
+  --cpu=1 \
+  --memory=512Mi \
+  --timeout=60 \
+  --concurrency=80 \
   --allow-unauthenticated \
   --set-env-vars="^@^NODE_ENV=production@SQL_HOST=/cloudsql/${CONN_NAME}@SQL_DB_NAME=wismu_staging@SQL_USER=wismu_app_runtime@SQL_POOL_MAX=3@CORS_ALLOWED_ORIGINS=https://wismu-v2-staging.vercel.app,https://wismu-studio.ai.studio@STORAGE_PROVIDER=local" \
   --set-secrets="SQL_PASSWORD=wismu-staging-app-sql-password:2"
@@ -53,8 +59,10 @@ gcloud run deploy "${SERVICE}" \
 - Trigger a staging redeploy on `wismu-v2-staging`.
 - Never attach `wismu.vercel.app` or copy production secrets.
 
-## 4. Firebase Console (`stalwart-outlet-gtpdm`)
+## 4. Firebase Console (`wismu-5527a`)
 Verify under **Authentication → Settings → Authorized domains**:
 - `wismu-v2-staging.vercel.app`
 - `wismu-studio.ai.studio`
 - Exact AI Studio Preview hostname (only if testing in Preview)
+
+*(Revocation check note: Basic JWT signature/issuer/audience/expiry verification against `wismu-5527a` works without extra cross-project IAM via the built-in 5-minute JWKS fallback (`verifyIdToken(token, false)`). For live disabled-user/revocation checks (`verifyIdToken(token, true)`), enable `identitytoolkit.googleapis.com` on `wismu-5527a` and confirm read-only lookup IAM — e.g., `roles/firebaseauth.viewer` — for the staging Cloud Run runtime SA in GCP IAM.)*
